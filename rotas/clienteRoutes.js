@@ -1,6 +1,15 @@
 const express = require("express");
 const clienteController = require("../controllers/clienteController");
-const auth = require("../middlewares/authMiddleware");
+const authMiddleware = require("../middlewares/authMiddleware");
+const { autenticarToken } = require("../middlewares/authMiddleware");
+
+const auth =
+  typeof authMiddleware === "function"
+    ? authMiddleware
+    : authMiddleware.auth ||
+      authMiddleware.autenticar ||
+      authMiddleware.verificarToken ||
+      Object.values(authMiddleware).find((fn) => typeof fn === "function");
 
 const router = express.Router();
 

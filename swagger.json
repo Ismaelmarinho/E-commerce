@@ -1,0 +1,281 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "API de Gestão de Estoque e Pedidos",
+    "version": "2.0.0",
+    "description": "Documentação completa da API RESTful (Parte 1 e Parte 2) com autenticação JWT, controle de estoque por SKU, trava de saldo insuficiente e cancelamento com estorno."
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3010",
+      "description": "Servidor Local de Desenvolvimento"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Insira o token JWT obtido na rota /auth/login"
+      }
+    },
+    "schemas": {
+      "ClienteCadastro": {
+        "type": "object",
+        "required": ["nome", "email", "cpf", "senha"],
+        "properties": {
+          "nome": { "type": "string", "example": "Carlos Eduardo" },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "carlos.eduardo@email.com"
+          },
+          "cpf": { "type": "string", "example": "12345678901" },
+          "senha": { "type": "string", "example": "outraSenha089" }
+        }
+      },
+      "ClienteLogin": {
+        "type": "object",
+        "required": ["email", "senha"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "carlos.eduardo@email.com"
+          },
+          "senha": { "type": "string", "example": "outraSenha089" }
+        }
+      },
+      "ProdutoEstoque": {
+        "type": "object",
+        "required": [
+          "codigo_sku",
+          "nome_produto",
+          "quantidade_disponivel",
+          "localizacao_corredor"
+        ],
+        "properties": {
+          "codigo_sku": { "type": "string", "example": "SKU-5005" },
+          "nome_produto": {
+            "type": "string",
+            "example": "Webcam Full HD 1080p Autofocus"
+          },
+          "quantidade_disponivel": { "type": "integer", "example": 40 },
+          "localizacao_corredor": { "type": "string", "example": "Corredor B1" }
+        }
+      },
+      "AtualizarEstoque": {
+        "type": "object",
+        "properties": {
+          "nome_produto": {
+            "type": "string",
+            "example": "Webcam Full HD 1080p Pro"
+          },
+          "quantidade_disponivel": { "type": "integer", "example": 50 },
+          "localizacao_corredor": { "type": "string", "example": "Corredor C2" }
+        }
+      },
+      "CriarPedido": {
+        "type": "object",
+        "required": ["codigo_sku", "quantidade", "valor_total"],
+        "properties": {
+          "codigo_sku": { "type": "string", "example": "SKU-5005" },
+          "quantidade": { "type": "integer", "example": 5 },
+          "valor_total": {
+            "type": "number",
+            "format": "float",
+            "example": 750.0
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/auth/cadastro": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Cadastrar novo cliente (RF01)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ClienteCadastro" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Cliente cadastrado com sucesso" },
+          "400": {
+            "description": "Dados inválidos ou e-mail/CPF já cadastrado"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Autenticação"],
+        "summary": "Autenticar cliente e gerar Token JWT (RF02)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ClienteLogin" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Login realizado com sucesso (retorna o token)"
+          },
+          "401": { "description": "Credenciais inválidas" }
+        }
+      }
+    },
+    "/estoque": {
+      "get": {
+        "tags": ["Estoque"],
+        "summary": "Listar todos os produtos do estoque (com filtros opcionais)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "corredor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Filtrar por localização no corredor (ex: B1)"
+          },
+          {
+            "name": "nome",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Buscar por parte do nome do produto (ex: Webcam)"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Lista de produtos retornada com sucesso" },
+          "401": { "description": "Token não fornecido, inválido ou expirado" }
+        }
+      },
+      "post": {
+        "tags": ["Estoque"],
+        "summary": "Cadastrar novo produto no estoque (RF03)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/ProdutoEstoque" }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Produto cadastrado com sucesso" },
+          "401": { "description": "Token não fornecido, inválido ou expirado" }
+        }
+      }
+    },
+    "/estoque/{sku}": {
+      "get": {
+        "tags": ["Estoque"],
+        "summary": "Consultar produto específico por SKU (RF03)",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "SKU-5005"
+          }
+        ],
+        "responses": {
+          "200": { "description": "Detalhes do produto" },
+          "404": { "description": "SKU não encontrado" }
+        }
+      },
+      "put": {
+        "tags": ["Estoque"],
+        "summary": "Repor saldo ou atualizar localização de um SKU",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "example": "SKU-5005"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AtualizarEstoque" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Produto atualizado com sucesso" },
+          "400": { "description": "Quantidade inválida" },
+          "404": { "description": "SKU não encontrado" }
+        }
+      }
+    },
+    "/pedidos": {
+      "get": {
+        "tags": ["Pedidos"],
+        "summary": "Listar histórico de pedidos do cliente autenticado",
+        "security": [{ "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Lista de pedidos do cliente" },
+          "401": { "description": "Token inválido ou ausente" }
+        }
+      },
+      "post": {
+        "tags": ["Pedidos"],
+        "summary": "Criar pedido com trava de saldo e baixa automática (RF04 e RF05)",
+        "security": [{ "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CriarPedido" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Pedido criado e baixa automática realizada"
+          },
+          "400": { "description": "Estoque insuficiente ou inputs inválidos" },
+          "404": { "description": "Produto não encontrado no estoque" }
+        }
+      }
+    },
+    "/pedidos/{id}/cancelar": {
+      "patch": {
+        "tags": ["Pedidos"],
+        "summary": "Cancelar pedido e devolver itens ao estoque",
+        "security": [{ "bearerAuth": [] }],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer" },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pedido cancelado e quantidade estornada ao estoque"
+          },
+          "400": { "description": "Pedido já estava cancelado" },
+          "404": { "description": "Pedido não encontrado para este cliente" }
+        }
+      }
+    }
+  }
+}

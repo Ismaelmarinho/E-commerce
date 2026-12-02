@@ -1,39 +1,35 @@
 const jwt = require("jsonwebtoken");
 
-const authMiddleware = (req, res, next) => {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader) {
-    return res
-      .status(401)
-      .json({ status: "erro", mensagem: "Token não fornecido" });
-  }
-
-  const [, token] = authHeader.split(" ");
+function autenticarToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
 
   if (!token) {
     return res
       .status(401)
-      .json({ status: "erro", mensagem: "Formato de token inválido" });
+      .json({ status: "erro", mensagem: "Token não fornecido." });
   }
 
-  try {
-    // Valida o token usando a mesma segredo usada no login (jsonwebtoken)
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || "sua_chave_secreta_aqui",
-    );
+  jwt.verify(token, process.env.JWT_SECRET, (err, usuario) => {
+    if (err) {
+      return res
+        .status(403)
+        .json({ status: "erro", mensagem: "Token inválido ou expirado." });
+    }
+    req.usuario = usuario;
+    next();
+  });
+}
 
-    // Injeta tanto req.usuario quanto req.user para evitar incompatibilidade
-    req.usuario = decoded;
-    req.user = decoded;
-
-    return next();
-  } catch (error) {
-    return res
-      .status(401)
-      .json({ status: "erro", mensagem: "Token inválido ou expirado" });
+function apenasAutorizador(req, res, next) {
+  const perfil = (req.usuario?.perfil || "").toUpperCase();
+  if (perfil !== "AUTORIZADOR") {
+    return res.status(403).json({
+      status: "erro",
+      mensagem: "Acesso restrito ao perfil AUTORIZADOR.",
+    });
   }
-};
+  next();
+}
 
-module.exports = authMiddleware;
+module.exports = { autenticarToken, apenasAutorizador };

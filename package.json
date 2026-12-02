@@ -13,11 +13,21 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
     "bcryptjs": "^3.0.3",
+    "bootstrap": "^6.0.0-alpha.2",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.3",
     "jsonwebtoken": "^9.0.3",
-    "pg": "^8.23.1"
-  }
+    "pg": "^8.23.1",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ismaelmarinho/E-commerce.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ismaelmarinho/E-commerce/issues"
+  },
+  "homepage": "https://github.com/Ismaelmarinho/E-commerce#readme"
 }
